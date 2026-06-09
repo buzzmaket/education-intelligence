@@ -1,0 +1,11 @@
+[project]
+id = "education-intelligence"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+
+[storage]
+enabled = true

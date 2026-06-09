@@ -1,0 +1,36 @@
+.header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.title   { font-size: 24px; font-weight: 700; color: var(--primary); }
+.actions { display: flex; gap: 8px; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+.tab {
+  padding: 8px 16px; background: none; border: none; font-family: inherit;
+  font-size: 14px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -2px; transition: color .15s, border-color .15s;
+}
+.tab:hover { color: var(--primary); }
+.tabActive { color: var(--primary); font-weight: 700; border-bottom-color: var(--primary); }
+.tabCount  { background: var(--primary); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; margin-right: 6px; }
+
+.loading { display: flex; justify-content: center; padding: 60px; }
+.empty   { text-align: center; padding: 60px; color: var(--text-muted); font-size: 15px; }
+
+.docList { display: flex; flex-direction: column; gap: 12px; }
+
+.docCard { }
+.docHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.docMeta   { display: flex; gap: 6px; flex-wrap: wrap; }
+.docActions { display: flex; gap: 4px; }
+.docTitle  { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.docDate   { font-size: 12px; color: var(--text-muted); }
+.docTags   { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tag       { font-size: 12px; color: var(--primary-lt); }
+.docContent { margin-top: 12px; background: var(--bg); border-radius: 6px; padding: 12px; font-size: 13px; white-space: pre-wrap; max-height: 300px; overflow-y: auto; direction: rtl; }
+
+/* Modal */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal   { background: var(--surface); border-radius: var(--radius); padding: 28px; width: 480px; max-width: 95vw; }
+.modalTitle { font-size: 17px; font-weight: 700; color: var(--primary); margin-bottom: 20px; }
+.form    { display: flex; flex-direction: column; gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text); }
+.formActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

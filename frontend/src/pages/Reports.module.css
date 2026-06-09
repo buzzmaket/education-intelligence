@@ -1,0 +1,35 @@
+.layout  { display: flex; gap: 24px; height: calc(100vh - 64px); }
+
+.sidebar { width: 260px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
+.sidebarTitle { font-size: 18px; font-weight: 700; color: var(--primary); }
+
+.generateBox { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.phaseLabel  { font-size: 13px; font-weight: 600; }
+.phaseSelect { font-size: 13px; }
+
+.reportList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.noReports  { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+.reportItem { background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 10px 12px; text-align: right; cursor: pointer; display: flex; flex-direction: column; gap: 3px; transition: background .15s; }
+.reportItem:hover { background: var(--bg); }
+.reportItemActive { background: #ebf8ff; border-color: var(--primary-lt); }
+.reportTitle { font-size: 13px; font-weight: 600; color: var(--text); }
+.reportDate  { font-size: 11px; color: var(--text-muted); }
+
+.content { flex: 1; overflow-y: auto; }
+
+.emptyState { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--text-muted); }
+.emptyIcon  { font-size: 48px; }
+
+.reportHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.reportTitle  { font-size: 22px; font-weight: 700; color: var(--primary); }
+
+.reportBody { background: var(--surface); border-radius: var(--radius); padding: 28px; border: 1px solid var(--border); }
+.reportBody h1 { font-size: 20px; color: var(--primary); margin: 20px 0 10px; }
+.reportBody h2 { font-size: 17px; color: var(--primary-lt); margin: 16px 0 8px; }
+.reportBody h3 { font-size: 15px; color: var(--text); margin: 12px 0 6px; }
+.reportBody p  { margin-bottom: 10px; line-height: 1.8; }
+.reportBody ul, .reportBody ol { padding-right: 20px; margin: 8px 0 12px; }
+.reportBody li { margin-bottom: 4px; }
+.reportBody table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.reportBody th, .reportBody td { border: 1px solid var(--border); padding: 8px 12px; text-align: right; }
+.reportBody th { background: #ebf8ff; font-weight: 700; }

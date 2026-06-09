@@ -1,0 +1,9 @@
+.container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--primary); }
+.card      { background: var(--surface); border-radius: 12px; padding: 40px; width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+.logo      { text-align: center; margin-bottom: 28px; }
+.logoMain  { font-size: 22px; font-weight: 700; color: var(--primary); }
+.logoSub   { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.form      { display: flex; flex-direction: column; gap: 16px; }
+.label     { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.error     { background: #fff5f5; border: 1px solid #fc8181; border-radius: 6px; padding: 10px; font-size: 13px; color: var(--error); }
+.submitBtn { width: 100%; justify-content: center; height: 42px; font-size: 15px; }

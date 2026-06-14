@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { documentsApi, integrationsApi } from '../lib/api'
+import { useProject } from '../contexts/ProjectContext'
 import { supabase } from '../lib/supabase'
 import styles from './KnowledgeBase.module.css'
-
-const PROJECT_ID = import.meta.env.VITE_PROJECT_ID || 'a1b2c3d4-0000-0000-0000-000000000001'
 
 const TABS = [
   { key: 'interview',    label: 'ראיונות' },
@@ -26,6 +25,7 @@ const STATUS_BADGE = { pending: 'badge-yellow', processing: 'badge-blue', ready:
 const STATUS_LABEL = { pending: 'ממתין', processing: 'מעבד...', ready: 'מוכן', error: 'שגיאה' }
 
 export default function KnowledgeBase() {
+  const { currentId: PROJECT_ID, currentProject } = useProject()
   const [activeTab, setActiveTab] = useState('interview')
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
@@ -34,22 +34,33 @@ export default function KnowledgeBase() {
   const [scraping, setScraping] = useState(false)
   const fileRef = useRef()
 
+  const municipality = currentProject?.municipality || ''
+
   const loadDocs = () => {
+    if (!PROJECT_ID) return
     setLoading(true)
     documentsApi.list(PROJECT_ID, { source_type: activeTab })
       .then(r => setDocs(r.data))
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { loadDocs() }, [activeTab])
+  useEffect(() => { loadDocs() }, [activeTab, PROJECT_ID])
 
-  // Real-time updates when processing_status changes
+  // Real-time updates when documents are inserted or updated
   useEffect(() => {
-    const channel = supabase.channel('doc-processing')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'documents' }, loadDocs)
+    if (!PROJECT_ID) return
+    const channel = supabase.channel(`docs-${PROJECT_ID}-${activeTab}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'documents',
+        filter: `project_id=eq.${PROJECT_ID}`
+      }, loadDocs)
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'documents',
+        filter: `project_id=eq.${PROJECT_ID}`
+      }, loadDocs)
       .subscribe()
     return () => supabase.removeChannel(channel)
-  }, [activeTab])
+  }, [activeTab, PROJECT_ID])
 
   const handleUpload = async (e) => {
     e.preventDefault()
@@ -69,9 +80,30 @@ export default function KnowledgeBase() {
   }
 
   const handleFetchGov = async () => {
+    if (!municipality) {
+      alert('לא הוגדרה רשות לפרויקט זה. ערוך את פרופיל הרשות תחילה.')
+      return
+    }
     setScraping(true)
-    await integrationsApi.fetchGovData(PROJECT_ID, 'שוהם')
-    setTimeout(() => { setScraping(false); loadDocs() }, 3000)
+    try {
+      await integrationsApi.fetchGovData(PROJECT_ID, municipality)
+      loadDocs()
+    } catch {
+      alert('שגיאה בשליפת נתונים. בדוק שהשרת פועל.')
+    } finally {
+      setScraping(false)
+    }
+  }
+
+  const handleSearchWeb = async () => {
+    if (!municipality) {
+      alert('לא הוגדרה רשות לפרויקט זה')
+      return
+    }
+    setScraping(true)
+    await integrationsApi.searchWeb(PROJECT_ID, municipality)
+    // Web search takes longer – poll after 15s
+    setTimeout(() => { setScraping(false); loadDocs() }, 15000)
   }
 
   const handleScrape = async () => {
@@ -85,7 +117,10 @@ export default function KnowledgeBase() {
   return (
     <div>
       <div className={styles.header}>
-        <h1 className={styles.title}>מאגר ידע</h1>
+        <div>
+          <h1 className={styles.title}>מאגר ידע</h1>
+          {municipality && <p className={styles.sub}>{municipality}</p>}
+        </div>
         <div className={styles.actions}>
           {activeTab === 'api_data' && (
             <button className="btn btn-outline btn-sm" onClick={handleFetchGov} disabled={scraping}>
@@ -93,9 +128,14 @@ export default function KnowledgeBase() {
             </button>
           )}
           {activeTab === 'web_scrape' && (
-            <button className="btn btn-outline btn-sm" onClick={handleScrape} disabled={scraping}>
-              {scraping ? <span className="spinner" /> : '🌐'} Scrape אתר
-            </button>
+            <>
+              <button className="btn btn-outline btn-sm" onClick={handleSearchWeb} disabled={scraping}>
+                {scraping ? <span className="spinner" /> : '🌐'} חיפוש אינטרנט ({municipality})
+              </button>
+              <button className="btn btn-outline btn-sm" onClick={handleScrape} disabled={scraping}>
+                🔗 Scrape אתר ספציפי
+              </button>
+            </>
           )}
           <button className="btn btn-primary btn-sm" onClick={() => setShowUpload(true)}>+ הוסף מסמך</button>
         </div>

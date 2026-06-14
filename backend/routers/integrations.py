@@ -21,9 +21,9 @@ class WebResearchRequest(BaseModel):
 
 
 @router.post("/fetch-gov-data")
-async def fetch_gov_data(body: GovDataRequest, background_tasks: BackgroundTasks):
-    background_tasks.add_task(gov_data.fetch_all, body.project_id, body.municipality)
-    return {"status": "fetching", "municipality": body.municipality}
+async def fetch_gov_data(body: GovDataRequest):
+    result = await gov_data.fetch_all(body.project_id, body.municipality)
+    return {"status": "done", **result}
 
 
 @router.post("/scrape-website")

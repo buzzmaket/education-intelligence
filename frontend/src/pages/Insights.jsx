@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { insightsApi, documentsApi } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
+import { useProject } from '../contexts/ProjectContext'
 import styles from './Insights.module.css'
-
-const PROJECT_ID = import.meta.env.VITE_PROJECT_ID || 'a1b2c3d4-0000-0000-0000-000000000001'
 
 const SUGGESTED = [
   'מה הם החוזקות הבולטות של מערכת החינוך ברשות?',
@@ -16,6 +15,7 @@ const SUGGESTED = [
 
 export default function Insights() {
   const { user } = useAuth()
+  const { currentId: PROJECT_ID } = useProject()
   const [history, setHistory] = useState([])
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
@@ -23,8 +23,9 @@ export default function Insights() {
   const bottomRef = useRef()
 
   useEffect(() => {
+    if (!PROJECT_ID) return
     insightsApi.list(PROJECT_ID).then(r => setHistory(r.data.reverse()))
-  }, [])
+  }, [PROJECT_ID])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

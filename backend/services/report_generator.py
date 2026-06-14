@@ -16,7 +16,7 @@ PHASE_NAMES = {
 async def generate(project_id: str, phase: int, title: str = "") -> dict:
     docs = supabase.table("documents").select("title, content, source_type").eq("project_id", project_id).eq("phase", phase).eq("processing_status", "ready").execute().data
     kpis = supabase.table("municipality_kpis").select("*").eq("project_id", project_id).execute().data
-    project = supabase.table("projects").select("name, municipality").eq("id", project_id).single().execute().data
+    project = supabase.table("projects").select("*, municipality_kpis(*)").eq("id", project_id).single().execute().data
 
     doc_summaries = "\n\n".join(
         f"### {d['title']} ({d['source_type']})\n{(d['content'] or '')[:1500]}"
@@ -24,9 +24,19 @@ async def generate(project_id: str, phase: int, title: str = "") -> dict:
     )
     kpi_text = str(kpis[0]) if kpis else "טרם הוזנו"
 
+    mu_type_map = {"city": "עיר", "local_council": "מועצה מקומית", "regional_council": "מועצה אזורית"}
+    profile_lines = [f"רשות מקומית: {project['municipality']} ({mu_type_map.get(project.get('municipality_type',''), '')})"]
+    if project.get("mayor_name"):
+        profile_lines.append(f"ראש הרשות: {project['mayor_name']}")
+    if project.get("education_director"):
+        profile_lines.append(f"מנהל/ת אגף חינוך: {project['education_director']}")
+    if project.get("population"):
+        profile_lines.append(f"אוכלוסייה: {project['population']:,}")
+    profile_text = "\n".join(profile_lines)
+
     prompt = f"""
 אתה מנתח חינוכי מומחה. צור דוח מקצועי ומפורט בעברית עבור שלב {phase} ({PHASE_NAMES.get(phase, '')}) של הפרויקט.
-רשות מקומית: {project['municipality']}
+{profile_text}
 
 **נתוני KPI:**
 {kpi_text}
@@ -65,35 +75,48 @@ async def generate(project_id: str, phase: int, title: str = "") -> dict:
 
 
 def to_pdf(title: str, content_md: str) -> bytes:
-    from weasyprint import HTML
-    html = f"""
-    <!DOCTYPE html>
-    <html dir="rtl" lang="he">
-    <head>
-      <meta charset="UTF-8">
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&display=swap');
-        body {{ font-family: 'Heebo', Arial, sans-serif; direction: rtl; margin: 40px; color: #1a1a1a; }}
-        h1 {{ color: #1e3a5f; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; }}
-        h2 {{ color: #2c5282; margin-top: 28px; }}
-        h3 {{ color: #2b6cb0; }}
-        table {{ width: 100%; border-collapse: collapse; margin: 16px 0; }}
-        th, td {{ border: 1px solid #cbd5e0; padding: 8px 12px; text-align: right; }}
-        th {{ background: #ebf8ff; font-weight: 700; }}
-        .header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }}
-        .logo {{ font-size: 12px; color: #718096; }}
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <h1>{title}</h1>
-        <div class="logo">BuzzMarket × CPR</div>
-      </div>
-      <div>{_md_to_html(content_md)}</div>
-    </body>
-    </html>
-    """
-    return HTML(string=html).write_pdf()
+    """Generate PDF using fpdf2 (pure Python, no system deps)."""
+    try:
+        from fpdf import FPDF
+    except ImportError:
+        raise RuntimeError("fpdf2 not installed. Run: pip install fpdf2")
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+
+    # Title
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.cell(0, 12, title.encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(150, 150, 150)
+    pdf.cell(0, 6, "BuzzMarket x CPR", ln=True)
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(6)
+
+    # Body – strip markdown markers, write line by line
+    import re
+    for line in content_md.splitlines():
+        line = line.strip()
+        if not line:
+            pdf.ln(3)
+            continue
+        if line.startswith("### "):
+            pdf.set_font("Helvetica", "B", 12)
+            line = line[4:]
+        elif line.startswith("## "):
+            pdf.set_font("Helvetica", "B", 14)
+            line = line[3:]
+        elif line.startswith("# "):
+            pdf.set_font("Helvetica", "B", 16)
+            line = line[2:]
+        else:
+            pdf.set_font("Helvetica", "", 11)
+        safe = line.encode("latin-1", "replace").decode("latin-1")
+        pdf.multi_cell(0, 7, safe)
+
+    return pdf.output()
 
 
 def _md_to_html(md: str) -> str:

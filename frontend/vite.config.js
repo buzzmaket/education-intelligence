@@ -9,6 +9,8 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
+        proxyTimeout: 90000,
+        timeout: 90000,
       },
     },
   },

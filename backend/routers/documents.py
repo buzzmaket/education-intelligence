@@ -16,6 +16,14 @@ class DocumentCreate(BaseModel):
     phase: Optional[int] = None
 
 
+@router.get("/doc/{doc_id}")
+def get_document(doc_id: str):
+    res = supabase.table("documents").select("*, document_annotations(*)").eq("id", doc_id).single().execute()
+    if not res.data:
+        raise HTTPException(404, "Document not found")
+    return res.data
+
+
 @router.get("/{project_id}")
 def list_documents(project_id: str, source_type: Optional[str] = None, phase: Optional[int] = None):
     q = supabase.table("documents").select("*").eq("project_id", project_id)
@@ -67,13 +75,6 @@ def create_text_document(body: DocumentCreate):
     }).execute().data[0]
     return doc
 
-
-@router.get("/detail/{doc_id}")
-def get_document(doc_id: str):
-    res = supabase.table("documents").select("*, document_annotations(*)").eq("id", doc_id).single().execute()
-    if not res.data:
-        raise HTTPException(404, "Document not found")
-    return res.data
 
 
 @router.delete("/{doc_id}")

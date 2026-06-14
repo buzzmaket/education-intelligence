@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { reportsApi } from '../lib/api'
+import { useProject } from '../contexts/ProjectContext'
 import styles from './Reports.module.css'
-
-const PROJECT_ID = import.meta.env.VITE_PROJECT_ID || 'a1b2c3d4-0000-0000-0000-000000000001'
 
 const PHASES = [
   { num: 1, label: 'אבחון ומיפוי' },
@@ -13,6 +12,7 @@ const PHASES = [
 ]
 
 export default function Reports() {
+  const { currentId: PROJECT_ID } = useProject()
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [generating, setGenerating] = useState(false)
@@ -20,8 +20,9 @@ export default function Reports() {
   const [exportLoading, setExportLoading] = useState(false)
 
   useEffect(() => {
+    if (!PROJECT_ID) return
     reportsApi.list(PROJECT_ID).then(r => setReports(r.data))
-  }, [])
+  }, [PROJECT_ID])
 
   const generate = async () => {
     setGenerating(true)

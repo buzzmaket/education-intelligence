@@ -1,5 +1,6 @@
 """
 RAG pipeline: embed question → semantic search → Claude answer.
+Municipality context is injected into every prompt.
 """
 import anthropic
 from database import supabase
@@ -8,13 +9,55 @@ from config import settings
 
 _client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
 
-SYSTEM_PROMPT = """אתה מנתח חינוכי מומחה שעוזר לצוות של חברת BuzzMarket לנתח את מערכת החינוך ברשות מקומית.
+MUNICIPALITY_TYPES = {
+    "city": "עיר",
+    "local_council": "מועצה מקומית",
+    "regional_council": "מועצה אזורית",
+    "other": "רשות מקומית",
+}
+
+BASE_SYSTEM = """אתה מנתח חינוכי מומחה שעוזר לצוות של חברת BuzzMarket לנתח את מערכת החינוך ברשות מקומית.
 אתה מקבל קטעי מידע שנאספו מראיונות, סקרים, מסמכים ונתונים רשמיים.
 ענה בעברית. היה מדויק, ממוקד, ומצטט מקורות רלוונטיים.
 אם המידע אינו מספיק לתשובה מלאה – ציין זאת בפירוש."""
 
 
+def _build_system_prompt(project: dict) -> str:
+    mu_type = MUNICIPALITY_TYPES.get(project.get("municipality_type", ""), "רשות מקומית")
+    lines = [
+        BASE_SYSTEM,
+        "",
+        "═══ פרטי הרשות ═══",
+        f"שם: {project.get('municipality', '')} ({mu_type})",
+    ]
+    if project.get("mayor_name"):
+        lines.append(f"ראש הרשות: {project['mayor_name']}")
+    if project.get("education_director"):
+        lines.append(f"מנהל/ת אגף חינוך: {project['education_director']}")
+    if project.get("population"):
+        lines.append(f"אוכלוסייה: {project['population']:,}")
+    if project.get("education_budget"):
+        budget_m = project["education_budget"] / 1_000_000
+        lines.append(f"תקציב חינוך משוער: {budget_m:.1f}M ₪")
+    if project.get("notes"):
+        lines.append(f"הערות: {project['notes']}")
+    lines.append("═══════════════════")
+    lines.append("")
+    lines.append("השתמש בפרטי הרשות הנ\"ל כהקשר קבוע בכל תשובה.")
+    return "\n".join(lines)
+
+
 async def ask(project_id: str, question: str, user_id: str | None = None) -> dict:
+    # Fetch full project profile for context
+    project = (
+        supabase.table("projects")
+        .select("name, municipality, municipality_type, mayor_name, education_director, population, education_budget, notes")
+        .eq("id", project_id)
+        .single()
+        .execute()
+        .data
+    ) or {}
+
     q_embedding = await get_embedding(question)
 
     chunks = supabase.rpc("match_chunks", {
@@ -29,10 +72,12 @@ async def ask(project_id: str, question: str, user_id: str | None = None) -> dic
     else:
         context = "\n\n---\n\n".join(c["content"] for c in chunks)
 
+    system_prompt = _build_system_prompt(project)
+
     msg = await _client.messages.create(
         model="claude-sonnet-4-20250514",
         max_tokens=2048,
-        system=SYSTEM_PROMPT,
+        system=system_prompt,
         messages=[{
             "role": "user",
             "content": f"מידע רלוונטי:\n{context}\n\n---\n\nשאלה: {question}",
